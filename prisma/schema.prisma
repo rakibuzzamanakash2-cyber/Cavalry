@@ -72,6 +72,7 @@ model User {
   slotRequestsDecided ProjectSlotRequest[] @relation("slotDecider")
   invitesSent         ProjectInvite[]      @relation("inviteCreator")
   invitesUsed         ProjectInvite[]      @relation("inviteAcceptor")
+  sessionHistory      SessionHistory[]
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -91,6 +92,28 @@ model Session {
 
   @@index([userId])
   @@map("session")
+}
+
+/// One row per sign-in, kept after the session ends so people can see their
+/// sign-in history (Ru'sAuth's session history). The live session is in
+/// `session`; a row whose session is gone or expired is shown as ended.
+model SessionHistory {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Id of the row in `session`.
+  sessionId String    @unique @map("session_id")
+  browser   String?
+  os        String?
+  /// "mobile", "tablet" or "desktop".
+  device    String?
+  ipAddress String?   @map("ip_address")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Set when the session is signed out or revoked here.
+  endedAt   DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("session_history")
 }
 
 model Account {

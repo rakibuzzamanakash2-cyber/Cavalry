@@ -1,8 +1,8 @@
 "use client";
 
 // Ported from Ru'sAuth (src/app/(forms)/registration/RegistrationClient.tsx).
-// Ru'sAuth sends a 6-digit code next; CAVALRY creates the account straight
-// away, emails a confirmation and shows the welcome page.
+// As in Ru'sAuth, a 6-digit code is emailed next and the account can sign in
+// once it is confirmed. The welcome page follows, with the account ID.
 
 import { At, Mail, User } from "@mynaui/icons-react";
 import Link from "next/link";
@@ -27,6 +27,7 @@ import { linkClass, primaryButtonClass } from "./form-styles";
 import { GoogleButton } from "./google-button";
 import { OrDivider } from "./or-divider";
 import { useOAuthError } from "./use-oauth-error";
+import { codeErrorMessage, writeAuthFlow } from "./auth-flow";
 
 export function RegistrationClient({
   next,
@@ -67,12 +68,13 @@ export function RegistrationClient({
     try {
       const result = await authClient.signUp.email({ name, email, password, username });
       if (result.error) {
-        addToast(result.error.message ?? "Could not create the account.", "error");
+        addToast(codeErrorMessage(result.error), "error");
         return;
       }
-      addToast("Account created successfully.", "success");
-      router.replace(`/welcome?next=${encodeURIComponent(next)}`);
-      router.refresh();
+      // The account waits for its email to be confirmed (Ru'sAuth's flow).
+      writeAuthFlow({ purpose: "verify-account", email, next });
+      addToast("Account created. Check your email for the verification code.", "success");
+      router.push("/otp-verification");
     } finally {
       setIsPending(false);
     }

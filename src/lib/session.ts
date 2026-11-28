@@ -19,6 +19,8 @@ export type CurrentUser = {
   /** Permanent account ID, e.g. CAV00012. */
   uid: string;
   username: string | null;
+  /** Id of the current session (the row in `session`). */
+  sessionId: string;
 };
 
 /** The signed-in user, or null. Deduplicated per request. */
@@ -37,6 +39,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     role: toRole((u as { role?: unknown }).role),
     uid: String((u as { uid?: unknown }).uid ?? ""),
     username: ((u as { username?: unknown }).username as string | null | undefined) ?? null,
+    sessionId: session.session.id,
   };
 });
 

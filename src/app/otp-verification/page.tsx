@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { AuthCard } from "@/components/auth/auth-card";
 import { OtpClient } from "@/components/auth/otp-client";
 
-export const metadata: Metadata = { title: "Enter your code", robots: { index: false } };
+export const metadata: Metadata = { title: "Verification", robots: { index: false } };
 
-// Password reset, step by step as in Ru'sAuth: email, code, new password.
+// Ru'sAuth's code page: confirms a new account's email or a password reset.
 export default function Page() {
   return (
-    <AuthCard title="Enter your code">
+    <AuthCard title="Verification">
       <OtpClient />
     </AuthCard>
   );

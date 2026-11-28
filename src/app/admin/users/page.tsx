@@ -67,6 +67,7 @@ async function UserTable({
       name: true,
       email: true,
       role: true,
+      emailVerified: true,
       createdAt: true,
       ledProjects: { select: { number: true } },
       memberships: {
@@ -115,6 +116,7 @@ async function UserTable({
                 <p className="text-muted font-mono text-xs">
                   {u.uid}
                   {u.username ? ` · @${u.username}` : ""}
+                  {u.emailVerified ? "" : " · email not verified"}
                 </p>
               </div>
               <p className="text-muted text-sm md:col-span-3">

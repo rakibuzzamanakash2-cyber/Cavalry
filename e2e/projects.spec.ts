@@ -7,6 +7,7 @@ import {
   PASSWORD,
   visitorHeaders,
   uniqueUsername,
+  verifyEmailOnPage,
 } from "./helpers";
 
 test.describe("projects", () => {
@@ -103,10 +104,11 @@ test.describe("projects", () => {
     await guestPage.goto(`/registration?next=${encodeURIComponent(new URL(link).pathname)}`);
     await guestPage.getByLabel("Full name").fill("Invited Person");
     await guestPage.getByLabel("Username").fill(uniqueUsername("invitee"));
-    await guestPage.getByLabel("Email", { exact: true }).fill(uniqueEmail("invitee"));
+    const inviteeEmail = uniqueEmail("invitee");
+    await guestPage.getByLabel("Email", { exact: true }).fill(inviteeEmail);
     await guestPage.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await guestPage.getByRole("button", { name: "Sign up", exact: true }).click();
-    await guestPage.waitForURL((u) => u.pathname === "/welcome");
+    await verifyEmailOnPage(guestPage, inviteeEmail);
     await guestPage.getByRole("link", { name: "Continue" }).click();
     await guestPage.waitForURL((u) => u.pathname.startsWith("/invite/"));
     await expect(guestPage.getByRole("heading", { level: 1, name: title })).toBeVisible();

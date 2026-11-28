@@ -16,6 +16,8 @@ import { linkClass, primaryButtonClass } from "./form-styles";
 import { GoogleButton } from "./google-button";
 import { OrDivider } from "./or-divider";
 import { useOAuthError } from "./use-oauth-error";
+import { broadcastAuth } from "./auth-channel";
+import { codeErrorMessage, writeAuthFlow } from "./auth-flow";
 
 export function LoginClient({ next, googleEnabled }: { next: string; googleEnabled: boolean }) {
   const router = useRouter();
@@ -41,16 +43,46 @@ export function LoginClient({ next, googleEnabled }: { next: string; googleEnabl
     try {
       const result = await authClient.signIn.email({ email: identifier, password });
       if (result.error) {
-        const code = (result.error as { code?: string }).code;
+        const error = result.error as {
+          code?: string;
+          message?: string;
+          email?: string;
+          status?: number;
+        };
+        if (error.code === "EMAIL_NOT_VERIFIED" && error.email) {
+          // Right password, email not confirmed yet: send a code (unless one
+          // went out in the last minute) and continue on the code page.
+          const sent = await authClient.emailOtp.sendVerificationOtp({
+            email: error.email,
+            type: "email-verification",
+          });
+          const recently = (sent.error as { code?: string } | null)?.code === "OTP_COOLDOWN";
+          if (sent.error && !recently) {
+            addToast(codeErrorMessage(sent.error), "error");
+            return;
+          }
+          writeAuthFlow({ purpose: "verify-account", email: error.email, next });
+          addToast(
+            recently
+              ? "Please verify your email. Check your inbox for the code we sent, or resend it after the cooldown."
+              : "Please verify your email to finish signing in. We sent you a code.",
+            "success",
+          );
+          router.push("/otp-verification");
+          return;
+        }
         addToast(
-          code === "INVALID_EMAIL_OR_PASSWORD" || code === "INVALID_EMAIL"
+          error.code === "INVALID_EMAIL_OR_PASSWORD" || error.code === "INVALID_EMAIL"
             ? "Those sign-in details don't match an account. Check them and try again."
-            : (result.error.message ?? "Could not sign you in. Please try again."),
+            : error.status === 429 && error.code !== "USE_GOOGLE"
+              ? "Too many attempts. Please wait a few minutes and try again."
+              : (error.message ?? "Could not sign you in. Please try again."),
           "error",
         );
         return;
       }
-      addToast("Logged in successfully.", "success");
+      broadcastAuth({ type: "login" });
+      addToast("Login successful!", "success");
       router.replace(next);
       router.refresh();
     } finally {

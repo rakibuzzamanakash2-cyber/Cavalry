@@ -11,7 +11,7 @@ import { authClient } from "@/lib/auth-client";
 import { EMAIL_MAX_LENGTH, isValidEmail, normalizeEmail } from "@/lib/validation";
 import { IconField } from "./form-fields";
 import { linkClass, primaryButtonClass } from "./form-styles";
-import { writeResetFlow } from "./reset-flow";
+import { codeErrorMessage, writeAuthFlow } from "./auth-flow";
 
 export function ForgotClient() {
   const router = useRouter();
@@ -29,17 +29,25 @@ export function ForgotClient() {
     try {
       const result = await authClient.emailOtp.requestPasswordReset({ email });
       if (result.error) {
-        addToast(
-          result.error.status === 429
-            ? "Too many requests. Please wait a minute and try again."
-            : (result.error.message ?? "Could not send the code. Please try again."),
-          "error",
-        );
+        // A code was sent less than a minute ago: carry on with that one.
+        if ((result.error as { code?: string }).code === "OTP_COOLDOWN") {
+          writeAuthFlow({ purpose: "password-reset", email });
+          addToast(
+            "A code was sent recently. Check your email, or resend it after the cooldown.",
+            "success",
+          );
+          router.replace("/otp-verification");
+          return;
+        }
+        addToast(codeErrorMessage(result.error), "error");
         return;
       }
       // The same reply whether or not the email has an account.
-      writeResetFlow({ email });
-      addToast("If that email has an account, we've sent it a reset code.", "success");
+      writeAuthFlow({ purpose: "password-reset", email });
+      addToast(
+        "If an account with a password exists for this email, a reset code is on its way. Check your inbox or spam folder.",
+        "success",
+      );
       router.replace("/otp-verification");
     } finally {
       setIsPending(false);

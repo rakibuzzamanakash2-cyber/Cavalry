@@ -19,9 +19,9 @@ export function MobileAccount() {
       <div className="border-line mt-6 border-t pt-6">
         <Link
           href="/login"
-          className="bg-primary text-primary-foreground hover:bg-accent tracking-caps block px-5 py-3.5 text-center text-xs uppercase transition-colors"
+          className="bg-primary text-primary-foreground hover:bg-accent block px-5 py-3.5 text-center text-sm font-medium transition-colors"
         >
-          Sign in
+          Login
         </Link>
       </div>
     );
