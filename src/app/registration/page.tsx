@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { RegistrationClient } from "@/components/auth/registration-client";
 import { googleSignInEnabled } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/safe-redirect";
+import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sign up", robots: { index: false } };
 
@@ -24,5 +26,7 @@ async function RegistrationForm({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const next = safeNext((await searchParams).next);
+  // Already signed in (Ru'sAuth answers "You are already signed in").
+  if (await getCurrentUser()) redirect(next === "/" ? "/account" : next);
   return <RegistrationClient next={next} googleEnabled={googleSignInEnabled} />;
 }

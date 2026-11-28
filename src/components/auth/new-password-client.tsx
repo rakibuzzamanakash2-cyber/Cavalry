@@ -9,23 +9,24 @@ import { authClient } from "@/lib/auth-client";
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, getPasswordError } from "@/lib/validation";
 import { PasswordField } from "./form-fields";
 import { primaryButtonClass } from "./form-styles";
+import { broadcastAuth } from "./auth-channel";
 import { RestartNotice } from "./otp-client";
-import { clearResetFlow, readResetFlow, resetErrorMessage, type ResetFlow } from "./reset-flow";
+import { clearAuthFlow, codeErrorMessage, readAuthFlow, type AuthFlow } from "./auth-flow";
 
 export function NewPasswordClient() {
   const router = useRouter();
   const addToast = useToastStore((s) => s.addToast);
-  const [flow, setFlow] = useState<ResetFlow | null | undefined>(undefined);
+  const [flow, setFlow] = useState<AuthFlow | null | undefined>(undefined);
   const [isPending, setIsPending] = useState(false);
 
   useEffect(() => {
     // sessionStorage is only readable in the browser, after the first render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFlow(readResetFlow());
+    setFlow(readAuthFlow());
   }, []);
 
   if (flow === undefined) return <p className="py-8 text-center text-sm">Loading…</p>;
-  if (!flow?.otp) return <RestartNotice />;
+  if (!flow || flow.purpose !== "password-reset" || !flow.otp) return <RestartNotice />;
   const { email, otp } = flow;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -50,11 +51,12 @@ export function NewPasswordClient() {
         password: newPassword,
       });
       if (result.error) {
-        addToast(resetErrorMessage(result.error), "error");
+        addToast(codeErrorMessage(result.error), "error");
         return;
       }
-      clearResetFlow();
-      addToast("Password changed. Log in with your new password.", "success");
+      clearAuthFlow();
+      broadcastAuth({ type: "logout", reason: "revoked" });
+      addToast("Password changed successfully. Please log in with your new password.", "success");
       router.replace("/login");
       router.refresh();
     } finally {

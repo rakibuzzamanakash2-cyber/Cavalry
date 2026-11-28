@@ -86,12 +86,21 @@ export async function signedInContext(
   });
   const email = uniqueEmail(role);
   const name = displayName ?? `Test ${role[0].toUpperCase()}${role.slice(1)}`;
+  const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3100";
   const res = await context.request.post("/api/auth/sign-up/email", {
     data: { name, email, password: PASSWORD },
-    headers: { origin: process.env.BETTER_AUTH_URL ?? "http://localhost:3100" },
+    headers: { origin },
   });
   if (!res.ok()) throw new Error(`Sign-up failed: ${res.status()} ${await res.text()}`);
+  // New accounts confirm their email by code (tested in login-signup.spec.ts);
+  // here we mark it confirmed directly, then log in.
+  await db().query(`UPDATE "user" SET email_verified = TRUE WHERE email = $1`, [email]);
   if (role !== "user") await setRole(email, role);
+  const login = await context.request.post("/api/auth/sign-in/email", {
+    data: { email, password: PASSWORD },
+    headers: { origin },
+  });
+  if (!login.ok()) throw new Error(`Login failed: ${login.status()} ${await login.text()}`);
   return { context, email, name };
 }
 
@@ -174,4 +183,25 @@ export async function fillApplication(page: Page, field = "Public finance") {
     .getByLabel("Sample of your work (optional)")
     .fill("https://github.com/example/project");
   await page.getByLabel("Hours per week").fill("6");
+}
+
+/** The latest 6-digit code emailed to `to` with this subject (waits for it). */
+export async function codeFromMail(to: string, subject: string, wait = 8000): Promise<string> {
+  const deadline = Date.now() + wait;
+  for (;;) {
+    const mail = (await mailTo(to, { wait: 0 })).filter((m) => m.subject === subject).at(-1);
+    const code = mail?.text.match(/\b(\d{6})\b/)?.[1];
+    if (code) return code;
+    if (Date.now() > deadline) throw new Error(`No "${subject}" email for ${to}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+/** On the code page after sign-up, enter the emailed code and land on /welcome. */
+export async function verifyEmailOnPage(page: Page, email: string) {
+  await page.waitForURL((u) => u.pathname === "/otp-verification");
+  const code = await codeFromMail(email, "Verify your CAVALRY account");
+  await page.getByLabel("Verification code").fill(code);
+  await page.getByRole("button", { name: "Verify email" }).click();
+  await page.waitForURL((u) => u.pathname === "/welcome");
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { authClient } from "@/lib/auth-client";
+import { broadcastAuth } from "./auth-channel";
 import type { Role } from "@/lib/roles";
 
 type AccountMenuProps = {
@@ -58,6 +59,7 @@ export function AccountMenu({
   const signOut = () =>
     startTransition(async () => {
       await authClient.signOut();
+      broadcastAuth({ type: "logout", reason: "logout" });
       setOpen(false);
       router.push("/");
       router.refresh();
@@ -103,7 +105,7 @@ export function AccountMenu({
               disabled={pending}
               className="text-muted hover:text-accent tracking-caps text-xs uppercase"
             >
-              Sign out
+              Logout
             </button>
           </li>
         </ul>
@@ -152,7 +154,7 @@ export function AccountMenu({
             disabled={pending}
             className="hover:bg-sand text-muted block w-full px-2 py-2 text-left text-sm"
           >
-            Sign out
+            Logout
           </button>
         </div>
       ) : null}

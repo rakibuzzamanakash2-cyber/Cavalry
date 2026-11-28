@@ -9,6 +9,7 @@ import {
   test,
   uniqueEmail,
   uniqueUsername,
+  verifyEmailOnPage,
 } from "./helpers";
 
 test.describe("public visitors", () => {
@@ -46,10 +47,11 @@ test.describe("signing up and in", () => {
     await page.waitForURL((u) => u.pathname === "/registration");
     await page.getByLabel("Full name").fill("New Person");
     await page.getByLabel("Username").fill(uniqueUsername("newperson"));
-    await page.getByLabel("Email", { exact: true }).fill(uniqueEmail("signup"));
+    const signupEmail = uniqueEmail("signup");
+    await page.getByLabel("Email", { exact: true }).fill(signupEmail);
     await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Sign up", exact: true }).click();
-    await page.waitForURL((u) => u.pathname === "/welcome");
+    await verifyEmailOnPage(page, signupEmail);
     await expect(
       page.getByText("You have successfully created your CAVALRY account"),
     ).toBeVisible();

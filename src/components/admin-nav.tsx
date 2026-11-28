@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/admin/team", label: "Team" },
   { href: "/admin/slot-requests", label: "Slot requests" },
   { href: "/admin/subscribers", label: "Subscribers" },
+  { href: "/admin/security", label: "Security" },
 ] as const;
 
 /** Tabs across the admin pages. `current` is the section's base path. */
